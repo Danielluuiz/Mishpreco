@@ -304,6 +304,10 @@ async function iniciar(session){
   telaCarregando('Carregando...');
   let {data:{session}}=await sb.auth.getSession();
   if(recuperando){ telaNovaSenha(); return; }
+  /* link de e-mail vencido ou já usado: explica e oferece um novo */
+  if(!session&&/error_code=|error=/.test(location.hash)){
+    const exp=/otp_expired|expired/i.test(location.hash); history.replaceState(null,'',redirect());
+    telaEsqueci(''); setMsg(exp?'Esse link venceu ou já foi usado. Digite seu e-mail para receber um novo.':'Não foi possível abrir esse link. Peça um novo abaixo.'); return; }
   /* sessão guardada no navegador já vencida (ex.: aba aberta há dias): renova antes de usar */
   if(session&&session.expires_at&&session.expires_at*1000<Date.now()+60000){ session=await renovar(); }
   if(session) iniciar(session); else telaEntrar('');

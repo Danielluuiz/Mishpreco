@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/* links do Supabase (nova senha, confirmação de e-mail) que caem na página inicial: manda para o app, que trata o login */
+(function(){var h=location.hash,q=location.search;if(/access_token=|error_code=|type=recovery/.test(h)||/[?&](code|token_hash)=/.test(q))location.replace('app.html'+q+h);})();</script>
 <title>MISH Precificação · Saiba quanto sobra de cada serviço</title>
 <meta name="description" content="Planilha de precificação para salões e barbearias: lucro por serviço, ponto de equilíbrio e quanto faturar para chegar no lucro que você quer.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
