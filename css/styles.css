@@ -257,6 +257,10 @@ details.box > .in{padding:0 16px 16px}
 .svc .meta{font-size:.78rem;color:var(--sub);min-width:0}
 .svc .meta b{color:var(--ink)}
 .svc:hover .nm{color:var(--sc)}
+.ck{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;border:2px solid var(--line);margin-right:9px;vertical-align:-5px;color:#fff;flex:none}
+.ck.on{background:var(--sc);border-color:var(--sc)}
+.ck svg{width:14px;height:14px}
+.selbar{position:sticky;top:8px;z-index:5;padding:10px 14px}
 .empty{text-align:center;color:var(--sub);padding:26px 10px}
 .empty b{display:block;color:var(--ink);font-size:1rem;margin-bottom:4px}
 

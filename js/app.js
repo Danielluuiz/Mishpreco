@@ -352,20 +352,33 @@ function vServicos(){
      '<button data-sf="warn" class="'+(f==='warn'?'on':'')+'"><b style="color:var(--warn)">'+cnt.warn+'</b><span>Atenção</span></button>'+
      '<button data-sf="bad" class="'+(f==='bad'?'on':'')+'"><b style="color:var(--bad)">'+cnt.bad+'</b><span>Críticos</span></button></div>';
   h+='<div class="stack">'+paramsBox('s');
-  h+='<div class="toolbar"><input class="inp" id="svc-q" placeholder="Buscar serviço" value="'+esc(vstate.q||'')+'" aria-label="Buscar serviço"><button class="btn pri" data-act="new-svc">'+I('plus')+'Novo serviço</button></div>';
+  h+='<div class="toolbar"><input class="inp" id="svc-q" placeholder="Buscar serviço" value="'+esc(vstate.q||'')+'" aria-label="Buscar serviço">'+selBtn(S.services)+'<button class="btn pri" data-act="new-svc">'+I('plus')+'Novo serviço</button></div>';
   const cats=[...new Set(S.cats.concat(S.services.map(s=>s.cat||'Sem categoria')))];
   h+='<div class="chips"><button class="chip'+(cat==='all'?' on':'')+'" data-cat="all">Todas</button>'+cats.map(c=>'<button class="chip'+(cat===c?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>';
   const fl=all.filter(x=>(f==='all'||light(x.c.resP)==='s-'+f)&&(cat==='all'||(x.s.cat||'Sem categoria')===cat)&&(!q||norm(x.s.name).includes(q)));
   if(!S.services.length){ h+='<div class="card empty"><b>Nenhum serviço ainda</b>Importe a lista de serviços do Trinks ou Avec, ou cadastre o primeiro.<div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" data-act="new-svc">'+I('plus')+'Novo serviço</button><button class="btn sec" data-go="import">'+I('upload')+'Importar lista</button></div></div>'; return h+'</div>'; }
+  h+=selBar('svc',fl.map(x=>x.s.id));
   if(!fl.length){ h+='<div class="card empty"><b>Nada encontrado</b>Nenhum serviço com esse filtro.</div>'; return h+'</div>'; }
   const groups={}; fl.forEach(x=>{const g=x.s.cat||'Sem categoria';(groups[g]=groups[g]||[]).push(x)});
   Object.keys(groups).forEach(g=>{
     const arr=groups[g].sort((a,b)=>a.c.resP-b.c.resP);
     h+='<details class="box" open><summary><span class="t">'+esc(g)+'</span><span class="r"><span class="muted small">'+arr.length+' serviço'+(arr.length>1?'s':'')+'</span>'+I('chev','chev')+'</span></summary><div class="in">'+
-      arr.map(x=>{const lw=light(x.c.resP)!=='s-ok';return '<button class="svc" data-act="edit-svc" data-id="'+x.s.id+'"><span class="nm">'+esc(x.s.name)+'</span><span class="pr">'+brl(x.c.P,2)+'</span>'+
+      arr.map(x=>{const lw=light(x.c.resP)!=='s-ok';return '<button class="svc" data-act="'+(vstate.sel?'sel-toggle':'edit-svc')+'" data-id="'+x.s.id+'"><span class="nm">'+ck(x.s.id)+esc(x.s.name)+'</span><span class="pr">'+brl(x.c.P,2)+'</span>'+
        '<span class="meta">Sobra <b>'+brl(x.c.res,2)+'</b> · comissão '+String(x.s.comm).replace('.',',')+'% · produto '+brl(x.c.prod,2)+(lw&&x.c.sug?' · sugerido <b>'+brl(Math.ceil(x.c.sug),0)+'</b>':'')+(lw&&!x.c.sug?' · <b style="color:var(--bad)">comissão alta demais para a meta</b>':'')+'</span>'+pill(x.c.resP)+'</button>'}).join('')+'</div></details>';
   });
   return h+'</div>';
+}
+
+/* seleção em bloco (serviços e produtos): vstate.sel guarda os ids marcados; vstate.selVis, os que estão na tela */
+function selBtn(arr){ return arr.length&&!vstate.sel&&!window.MISH_READONLY?'<button class="btn sec" data-act="sel-on">'+I('check')+'Selecionar</button>':''; }
+function ck(id){ if(!vstate.sel)return ''; const on=vstate.sel.has(id); return '<span class="ck'+(on?' on':'')+'" aria-hidden="true">'+(on?I('check'):'')+'</span>'; }
+function selBar(kind,ids){
+  if(!vstate.sel)return ''; vstate.selVis=ids;
+  const n=vstate.sel.size, all=ids.length&&ids.every(id=>vstate.sel.has(id));
+  return '<div class="card selbar"><div class="row" style="justify-content:space-between;gap:8px"><b>'+(n?n+(n>1?' selecionados':' selecionado'):'Toque nos itens para marcar')+'</b><div class="row">'+
+    (ids.length?'<button class="btn sm ghost" data-act="sel-all">'+(all?'Desmarcar todos':'Marcar todos')+'</button>':'')+
+    (n?'<button class="btn sm danger" data-act="sel-ask" data-kind="'+kind+'">'+I('trash')+'Excluir ('+n+')</button>':'')+
+    '<button class="btn sm sec" data-act="sel-off">Cancelar</button></div></div><div id="seldel-box"></div></div>';
 }
 
 /* ================= PRODUTOS ================= */
@@ -374,10 +387,11 @@ function vProdutos(){
   let h=head('bottle','Precificação de produtos','Margem dos produtos que você revende no balcão.');
   h+=guide('<b>O que fazer aqui:</b> informe o preço de venda, quanto você paga no produto e a comissão de quem vende. O sistema mostra quanto sobra e o preço sugerido para a meta de '+S.params.target+'%.');
   h+='<div class="stack">'+paramsBox('p');
-  h+='<div class="toolbar"><input class="inp" id="prd-q" placeholder="Buscar produto" value="'+esc(vstate.q||'')+'" aria-label="Buscar produto"><button class="btn pri" data-act="new-prd">'+I('plus')+'Novo produto</button></div>';
+  h+='<div class="toolbar"><input class="inp" id="prd-q" placeholder="Buscar produto" value="'+esc(vstate.q||'')+'" aria-label="Buscar produto">'+selBtn(S.products)+'<button class="btn pri" data-act="new-prd">'+I('plus')+'Novo produto</button></div>';
   const q=norm(vstate.q||''); const fl=S.products.filter(p=>!q||norm(p.name).includes(q));
   if(!S.products.length) return h+'<div class="card empty"><b>Nenhum produto ainda</b>Cadastre os produtos que você vende para ver a margem de cada um.<div style="margin-top:12px"><button class="btn pri" data-act="new-prd">'+I('plus')+'Novo produto</button></div></div></div>';
-  h+='<div class="card">'+(fl.length?fl.map(p=>{const c=calcProd(p,r);const lw=light(c.resP)!=='s-ok';return '<button class="svc" data-act="edit-prd" data-id="'+p.id+'"><span class="nm">'+esc(p.name)+'</span><span class="pr">'+brl(c.P,2)+'</span><span class="meta">Custo '+brl(c.cost,2)+' · sobra <b>'+brl(c.res,2)+'</b>'+(lw&&c.sug?' · sugerido <b>'+brl(Math.ceil(c.sug),0)+'</b>':'')+'</span>'+pill(c.resP)+'</button>'}).join(''):'<div class="empty">Nenhum produto com esse nome.</div>')+'</div>';
+  h+=selBar('prd',fl.map(p=>p.id));
+  h+='<div class="card">'+(fl.length?fl.map(p=>{const c=calcProd(p,r);const lw=light(c.resP)!=='s-ok';return '<button class="svc" data-act="'+(vstate.sel?'sel-toggle':'edit-prd')+'" data-id="'+p.id+'"><span class="nm">'+ck(p.id)+esc(p.name)+'</span><span class="pr">'+brl(c.P,2)+'</span><span class="meta">Custo '+brl(c.cost,2)+' · sobra <b>'+brl(c.res,2)+'</b>'+(lw&&c.sug?' · sugerido <b>'+brl(Math.ceil(c.sug),0)+'</b>':'')+'</span>'+pill(c.resP)+'</button>'}).join(''):'<div class="empty">Nenhum produto com esse nome.</div>')+'</div>';
   return h+'</div>';
 }
 
@@ -880,6 +894,14 @@ document.addEventListener('click',async e=>{
     case 'ask-del': document.getElementById('del-box').innerHTML='<div class="confirm"><b>Excluir “'+esc(draft.name||'este item')+'”?</b><span>Isso não pode ser desfeito.</span><div class="row"><button class="btn sm danger" data-act="do-del" data-what="'+a.dataset.what+'">'+I('trash')+'Sim, excluir</button><button class="btn sm ghost" data-act="cancel-del">Cancelar</button></div></div>'; document.getElementById('del-box').scrollIntoView({block:'nearest'}); break;
     case 'cancel-del': document.getElementById('del-box').innerHTML=''; break;
     case 'do-del': { if(a.dataset.what==='svc')S.services=S.services.filter(x=>x.id!==draft.id); else S.products=S.products.filter(x=>x.id!==draft.id); save('Excluído'); closeSheet(); render(); break; }
+    case 'sel-on': vstate.sel=new Set(); render(); break;
+    case 'sel-off': vstate.sel=null; render(); break;
+    case 'sel-toggle': { const id=a.dataset.id; if(vstate.sel.has(id))vstate.sel.delete(id); else vstate.sel.add(id); render(); break; }
+    case 'sel-all': { const v=vstate.selVis||[], all=v.length&&v.every(id=>vstate.sel.has(id)); v.forEach(id=>all?vstate.sel.delete(id):vstate.sel.add(id)); render(); break; }
+    case 'sel-ask': { const n=vstate.sel.size, k=a.dataset.kind, nome=k==='svc'?(n>1?'serviços':'serviço'):(n>1?'produtos':'produto');
+      document.getElementById('seldel-box').innerHTML='<div class="confirm" style="margin-top:10px"><b>Excluir '+n+' '+nome+'?</b><span>Isso não pode ser desfeito.</span><div class="row"><button class="btn sm danger" data-act="sel-del" data-kind="'+k+'">'+I('trash')+'Sim, excluir</button><button class="btn sm ghost" data-act="sel-ask-off">Cancelar</button></div></div>'; break; }
+    case 'sel-ask-off': document.getElementById('seldel-box').innerHTML=''; break;
+    case 'sel-del': { const s=vstate.sel, n=s.size; if(a.dataset.kind==='svc')S.services=S.services.filter(x=>!s.has(x.id)); else S.products=S.products.filter(x=>!s.has(x.id)); vstate.sel=null; save(n+(n>1?' itens excluídos':' item excluído')); render(); break; }
     case 'new-prd': draft={id:uid(),_new:true,name:'',price:0,cost:0,comm:10}; openSheet('prd',prdSheet()); setTimeout(()=>{const n=document.getElementById('d-name');if(n)n.focus()},50); break;
     case 'edit-prd': { const p=S.products.find(x=>x.id===a.dataset.id); if(!p)break; draft={...p}; openSheet('prd',prdSheet()); break; }
     case 'save-prd': { if(!draft.name.trim()){ const n=document.getElementById('d-name'); n.focus(); n.style.borderColor='var(--bad)'; n.placeholder='Digite o nome do produto'; break; } const d={...draft}; const isNew=d._new; delete d._new; if(isNew)S.products.push(d); else { const i=S.products.findIndex(x=>x.id===d.id); S.products[i]=d; } save(isNew?'Produto criado':'Produto salvo'); closeSheet(); render(); break; }
